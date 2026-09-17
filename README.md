@@ -12,6 +12,7 @@ numbers you can reproduce and sources you can trace.
 
 | Date | Title | Lang |
 | --- | --- | --- |
+| 2026-09-14 | [coding agent 成本：从 token 数量到完成任务成本](https://wisdomsword.github.io/2026/09/14/coding-agent-cost/) | 中文 |
 | 2026-09-08 | [代码知识图谱 CLI 选型评测：四个候选，一个因许可证出局](https://wisdomsword.github.io/2026/09/08/code-knowledge-graph-cli-survey/) | 中文 |
 | 2026-09-08 | [代码知识图谱 CLI 研究报告（易读版 · 修订 v4）](https://wisdomsword.github.io/2026/09/08/%E4%BB%A3%E7%A0%81%E7%9F%A5%E8%AF%86%E5%9B%BE%E8%B0%B1-CLI-%E7%A0%94%E7%A9%B6%E6%8A%A5%E5%91%8A-%E6%98%93%E8%AF%BB%E7%89%88/) | 中文 |
 | 2026-09-07 | [From Dujiangyan to Agent Harnesses: Six Engineering Design Principles for Long-Lived AI Systems](https://wisdomsword.github.io/2026/09/07/Dujiangyan_Harness_Engineering_Design_Principles/) | English |
@@ -40,7 +41,7 @@ GitNexus 因许可否决未本机安装。侧重点是两款工具的部署形�
 
 > 与上一篇角度不同：本篇是一对一深度比对，上一篇是四款横向扫描。两者平行，可合并。
 
-### 3. From Dujiangyan to Agent Harnesses
+### 4. From Dujiangyan to Agent Harnesses
 
 *English · [read →](https://wisdomsword.github.io/2026/09/07/Dujiangyan_Harness_Engineering_Design_Principles/)*
 
@@ -65,7 +66,7 @@ for long-lived AI agent harnesses. Every figure is graded: **A** reproduced loca
 
 ## Topics
 
-`Harness` · `Tooling` · `#Dujiangyan` · `#Design-Principles` · `#Knowledge-Graph` · `#License` · `#GitHub` · `#English` · `#中文`
+`Harness` · `Tooling` · `#Cost` · `#Token-Economics` · `#Dujiangyan` · `#Design-Principles` · `#Knowledge-Graph` · `#License` · `#GitHub` · `#English` · `#中文`
 
 ## Repository layout
 
