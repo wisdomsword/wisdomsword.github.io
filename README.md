@@ -12,6 +12,7 @@ numbers you can reproduce and sources you can trace.
 
 | Date | Title | Lang |
 | --- | --- | --- |
+| 2026-12-09 | [强模型下的 Harness 瘦身实录](https://wisdomsword.github.io/2026/12/09/lean-coding-harness/) | 中文 |
 | 2026-09-22 | [Jev 实测：判据层到底值不值得用？](https://wisdomsword.github.io/2026/09/22/Jev%E5%AE%9E%E6%B5%8B%EF%BC%9A%E5%88%A4%E6%8D%AE%E5%B1%82%E5%88%B0%E5%BA%95%E5%80%BC%E4%B8%8D%E5%80%BC%E5%BE%97%E7%94%A8/) | 中文 |
 | 2026-09-14 | [coding agent 成本：从 token 数量到完成任务成本](https://wisdomsword.github.io/2026/09/14/coding-agent-cost/) | 中文 |
 | 2026-09-08 | [代码知识图谱 CLI 选型评测：四个候选，一个因许可证出局](https://wisdomsword.github.io/2026/09/08/code-knowledge-graph-cli-survey/) | 中文 |
@@ -72,6 +73,12 @@ for long-lived AI agent harnesses. Every figure is graded: **A** reproduced loca
 Jev 被很多人当成“更快的大模型”，其实它更接近一个**判断服务**：给状态和预定义问题，返回有限、结构化的 Choice / Score / Noul。
 实测由 Codex（GPT-6 驱动，被测 Jev 1.13.0，对照 GLM-5.3-Flash）与 WorkBuddy（DeepSeek-V4.1-Flash）双轮完成，覆盖 Agent 循环门、工具故障、代码评审、证据核验与实验复现五个案例。
 核心结论：**判据层确实存在，价值在速度、成本与输出稳定性**——148 个 test 请求 p50 约 1.3 秒、估算成本 `$0.005959`；但**细粒度风险分级、复杂恢复计划、证据范围推理与最终研究结论不能因为输出格式规整就交给它**，高风险路径仍需规则、人工或强模型兜底。
+
+### 7. 强模型下的 Harness 瘦身实录
+
+*中文 · [阅读 →](https://wisdomsword.github.io/2026/12/09/lean-coding-harness/)*
+
+从 7 个 Codex 主会话、5 组命令对照和两版发布校验清单，回看一个 AI 网关项目怎样减少日常流程编排，并把高风险验收留给可执行的测试和发布门禁。
 
 ## Topics
 
