@@ -5,7 +5,7 @@ date: 2026-12-09 00:00:00 +0800
 lang: zh-CN
 categories: [Harness]
 tags: [Harness, SDD, TDD, 中文]
-description: "Comet 配置还在，开发已经改用短规格和小步测试。用一个重复提交的例子说明简化版 SDD、TDD 怎么做，以及哪些改动需要更完整的验证。"
+description: "用本项目实测讲清 RTK、CodeGraph 各省了什么，并给出 Codex 短规格、TDD、代码评审和工具对照的复跑步骤。"
 ---
 
 9 月写上一篇时，我最担心的是 AI 把一件小事越做越大。一个看起来改两行就能解决的问题，最后可能多出一套抽象，还顺手动了几处本来好好的代码。那时我把流程、检索、生成和执行各交给相应的工具，试着在这些地方把模型拉住。[9 月的 Harness 实践](/2026/09/07/Harness-Practice-With-OpenSpec-Superpowers-CodeGraph-RTK/)
@@ -14,7 +14,15 @@ description: "Comet 配置还在，开发已经改用短规格和小步测试。
 
 ## SDD 留下几条说得清的约定
 
-SDD 是规格驱动开发。我现在写一份短规格，会写清楚这次改哪里、哪些行为要保留、怎么验收。如果现有规格已经说清楚了，我就引用它，只补这次的变化。
+SDD 是规格驱动开发。这里用的是 **Codex 和 Markdown**。我把短规格直接写在任务里，长期有效的约定放进仓库现有的规格或文档。Codex 先看已有约定和测试，找出这次需要补的一段。给它下面这几行就能起步。
+
+```text
+先读已有规格和相关测试。开工前写一份短规格。
+范围：这次要改变什么，哪些调用方会受影响？
+保留：哪些现有行为继续成立？
+验收：给出具体输入、预期响应和最终状态。
+会改变对外行为的分歧，先写出来确认。
+```
 
 比如给「保存草稿」加上重复提交保护。只写「支持幂等」，模型很容易选一个看起来合理的解释。下面用单用户、顺序调用的内存示例说明，按请求编号识别重试，按正文原文判断内容是否相同。
 
@@ -26,7 +34,7 @@ SDD 是规格驱动开发。我现在写一份短规格，会写清楚这次改�
 
 ## TDD 从一个真的失败开始
 
-TDD 是测试驱动开发。我习惯让模型先证明它找对了问题。上面的例子里，首次保存本来就能成功。真正该失败的是「重试后还是同一份草稿」，以及「不同内容得报冲突」。如果这两条在原实现上已经通过，就要先看现有代码究竟做了什么，或者测试是否走错了入口。
+TDD 是测试驱动开发。项目里用 **Codex、`tdd` 技能和 Go 自带的 `go test`**。技能约束的是测试怎么写，实际红绿由测试运行器判定。我习惯让模型先证明它找对了问题。上面的例子里，首次保存本来就能成功。真正该失败的是「重试后还是同一份草稿」，以及「不同内容得报冲突」。如果这两条在原实现上已经通过，就要先看现有代码究竟做了什么，或者测试是否走错了入口。
 
 同一组测试先跑在「每次都新建草稿」的版本上。首次提交通过，另外两条分别因为多建了一份草稿、没有报冲突而失败。补上按请求编号处理重试的逻辑后，我重新跑了三条测试。
 
@@ -87,7 +95,28 @@ if __name__ == &quot;__main__&quot;:
     unittest.main()</code></pre>
 </details>
 
+在 Go 项目里，把测试名和包路径换成自己的。先跑聚焦用例，看它是不是因预期的行为差异失败。改完实现后重跑同一条命令，再跑整个受影响的包。
+
+```bash
+rtk go test -count=1 -run '^TestName$' ./path/to/package
+rtk go test -count=1 ./path/to/package
+```
+
+我在本项目复跑了一个聚焦测试入口，原始 `go test -json` 报了 5 条通过事件（包含父测试），失败和跳过都是 0。文章里的草稿示例用 Python 标准库 `unittest`，目的是让读者也能跑一遍红绿。
+
 回归测试尽量走调用者平时用的入口，同时看返回值和最终状态。先确认红灯来自预期的行为差异，修完再跑原来的用例。需要整理实现时，整理后跑同一组用例，最后补跑受影响的现有测试。纯文案或格式改动照着相应的检查走。
+
+## 评审拿规格对照完整 diff
+
+我用 **Codex 和 Git** 评审。项目里的 `requesting-code-review` 技能把交给评审者的材料定得很简单：需求、改动范围、起止版本和验证证据。工作区里的改动先用 `rtk git status --short` 看范围，再打开完整差异。没跟踪的新文件需要另读。已提交的改动用 `git diff BASE...HEAD`，把 `BASE` 换成这次的起点。
+
+```bash
+rtk git status --short
+git diff HEAD
+git diff --check HEAD
+```
+
+`git diff --check` 只检查差异里的空白错误和冲突标记。行为评审时，我把短规格和 diff 交给 Codex，要求它按条核对验收条件，报告问题位置、触发场景、影响和缺少的测试。需要独立复核时，另开一个只读的评审会话，给它规格、diff 和实际测试结果。确认问题后先修，再复跑相关用例。
 
 ## 轻量流程在哪里会吃亏
 
@@ -97,12 +126,107 @@ if __name__ == &quot;__main__&quot;:
 
 **少一道流程，也少了一次让别人发现问题的机会。** 小修可以由模型自己定位和复查。遇到数据迁移、权限、资金或难以回滚的变更，我还是会留独立复核和发布检查。验收需要对得上被测版本、要发的产物和实际运行的版本，否则一次绿灯很难说明现场发生了什么。
 
-## 工具留下来，按遇到的问题调用
+## RTK 省的是命令输出
 
-写这篇时，我回看了一周内的 7 个主会话。按工具调用参数里的标记统计，RTK 出现在 7 个会话里，CodeGraph 出现在 3 个。同一个会话里重复调用只计一次。命令经常要跑，跨模块找调用链时才需要查图。
+写这篇时，我回看了一周内的 7 个主会话。按工具调用参数里的标记去重，RTK 出现在 7 个会话里，CodeGraph 出现在 3 个，`go test` 和 `git diff` 各出现在 5 个。这里的单位是「会话里出现过」，一次会话里反复调用仍然只算一次。
 
-具体能省多少，要看命令。我在同一工作区保持参数一致，关闭分页和颜色，再对照原命令和加 `rtk` 前缀后的标准输出字节数。这个样本里，`git status` 的输出少了 57.0%，`git log -20` 少了 62.7%，`git status --short` 的差异不到 1%。这些数值会随提交历史和工作区变化。临时看看工作区，摘要往往够用。追一个失败测试时，我会翻完整输出，免得漏掉真正的失败原因。
+下面两组对照都在**本项目同一工作区**执行。我记录了汇总数字，仓库和涉及内部实现的文件、符号沿用匿名写法。环境是 macOS arm64，RTK 1.3.0、CodeGraph 1.6.2、ripgrep 16.0.0。RTK 对照保持参数、检出和工作区状态一致，关闭颜色与分页，比较原命令和加 `rtk` 前缀后的标准输出。
 
-这组数字只量了工具使用和输出长度。要衡量整道任务的成本，可以拿同一批任务和同一套验收条件，先固定模型比较两种流程，再固定流程比较不同模型，记录完成率、返工、人工介入和总成本。[前文对任务成本的讨论](/2026/09/14/coding-agent-cost/)
+| 命令 | 原始输出（字节） | RTK 输出（字节） | 下降 |
+| --- | ---: | ---: | ---: |
+| `git status` | 814 | 350 | 57.0% |
+| `git status --short` | 280 | 279 | 0.4% |
+| `git log -20` | 17,099 | 6,379 | 62.7% |
+| `git log -20 --oneline --no-decorate` | 1,516 | 1,512 | 0.3% |
+| `git diff --stat` | 355 | 355 | 0.0% |
+
+最容易省的是默认会吐很多字的命令。用了 `--short` 或 `--oneline`，再套一层就只少了几个字节。工作区概况我常用 RTK。追失败日志或审查具体改动时，我会打开原始输出，保留能下判断的上下文。[RTK 文档](https://github.com/rtk-ai/rtk)
+
+## CodeGraph 帮我少追两步，代价是输出可能更大
+
+这次测了两个真实查询。一项要查一个函数的直接调用者。另一项要沿两个文件核对两段调用关系，读到三个函数的完整函数体。文本路线先用 `rg` 找位置，再按搜索结果读取所需源码片段。调用链这项只读相关函数体，避免拿整文件的字节数做对比。
+
+| 要查什么 | 方法 | 命令数 | 标准输出（字节） | 中位耗时 |
+| --- | --- | ---: | ---: | ---: |
+| 直接调用者 | `rg -n` 文本命中 | 1 | 550 | 20.6 ms |
+| 直接调用者 | `codegraph callers` | 1 | 291 | 164.3 ms |
+| 跨文件调用链 | `rg` 加两次定点读源码 | 3 | 3,731 | 32.7 ms |
+| 跨文件调用链 | `codegraph explore` | 1 | 18,990 | 390.2 ms |
+
+- **查调用者时，图直接给出函数名。** 我逐个对照了 5 处调用点，它们分布在 3 个函数里。CodeGraph 找齐这 3 个函数，输出少了 47.1%。`rg` 给的是调用点，仍需要看每一处属于哪个函数。
+- **追调用链时，图一次就带上了所需源码。** 我核对了 2 条调用边和 3 个完整函数体。命令从 3 条变成 1 条，但输出约是定点读取的 5.1 倍。已经知道位置时，直接读源码更快也更短。需要先找关系，再决定读哪里时，我会试 `explore`，用 `--max-files` 控制范围，最后回源码核对关键分支。
+
+耗时包含 CLI 启动和捕获输出。每种路线预热一次，再跑 9 次取中位数，CodeGraph 使用已有索引。这里的命令数是运行的 CLI 条数，多条命令可以批处理。它和耗时都不能直接换算成模型交互轮数或整道任务的账单。[CodeGraph 文档](https://github.com/colbymchenry/codegraph)
+
+### 把同一套测法用在自己的仓库
+
+先选一个直接调用者问题和一条跨文件调用链，手工核对两种方法有没有取到所需事实。代码索引只建一次，已有索引时先跑 `codegraph status`。下面的脚本可以在仓库根目录运行，先把开头的符号、文件路径和精读行区间换成自己的。
+
+```bash
+codegraph init --yes
+codegraph status
+python3 /path/to/harness-measure.py
+```
+
+<details>
+<summary>展开可复制的测量脚本</summary>
+<pre><code class="language-python">import os
+import re
+from statistics import median
+import subprocess
+from time import perf_counter
+
+# 换成自己仓库里的符号和文件。示例假设前三个函数分布在两个文件里。
+symbol = &quot;TargetSymbol&quot;
+definition = &quot;path/to/definition.go&quot;
+chain = (&quot;EntrySymbol&quot;, &quot;MiddleSymbol&quot;, &quot;LeafSymbol&quot;)
+read_first = [
+    &quot;awk&quot;, r&#x27;(NR&gt;=12 &amp;&amp; NR&lt;=31) || (NR&gt;=40 &amp;&amp; NR&lt;=57) {printf &quot;%d\t%s\n&quot;, NR, $0}&#x27;,
+    &quot;path/to/first.go&quot;,
+]
+read_second = [
+    &quot;awk&quot;, r&#x27;NR&gt;=20 &amp;&amp; NR&lt;=38 {printf &quot;%d\t%s\n&quot;, NR, $0}&#x27;,
+    &quot;path/to/second.go&quot;,
+]
+
+env = dict(os.environ, LC_ALL=&quot;C&quot;, NO_COLOR=&quot;1&quot;, TERM=&quot;dumb&quot;, GIT_PAGER=&quot;cat&quot;,
+           GIT_CONFIG_GLOBAL=&quot;/dev/null&quot;, GIT_CONFIG_SYSTEM=&quot;/dev/null&quot;)
+
+
+def run(commands):
+    start = perf_counter()
+    size = sum(len(subprocess.run(args, env=env, capture_output=True, check=True).stdout)
+               for args in commands)
+    return size, (perf_counter() - start) * 1000
+
+
+for args in (
+    [&quot;status&quot;], [&quot;status&quot;, &quot;--short&quot;], [&quot;log&quot;, &quot;-20&quot;],
+    [&quot;log&quot;, &quot;-20&quot;, &quot;--oneline&quot;, &quot;--no-decorate&quot;], [&quot;diff&quot;, &quot;--stat&quot;],
+):
+    raw, _ = run([[&quot;git&quot;, *args]])
+    filtered, _ = run([[&quot;rtk&quot;, &quot;git&quot;, *args]])
+    reduction = f&quot;{100 * (raw - filtered) / raw:.1f}%&quot; if raw else &quot;n/a&quot;
+    print(&quot;git&quot;, *args, f&quot;{raw} B -&gt; {filtered} B [{reduction}]&quot;)
+
+
+def search(symbols):
+    pattern = r&quot;\b(&quot; + &quot;|&quot;.join(map(re.escape, symbols)) + r&quot;)\(&quot;
+    return [&quot;rg&quot;, &quot;-n&quot;, &quot;-g&quot;, &quot;*.go&quot;, pattern, &quot;.&quot;]
+
+
+for label, commands in (
+    (&quot;rg references&quot;, [search([symbol])]),
+    (&quot;CodeGraph callers&quot;, [[&quot;codegraph&quot;, &quot;callers&quot;, symbol, &quot;--file&quot;, definition]]),
+    (&quot;rg and two excerpt reads&quot;, [search(chain), read_first, read_second]),
+    (&quot;CodeGraph explore&quot;, [[&quot;codegraph&quot;, &quot;explore&quot;, &quot; &quot;.join(chain), &quot;--max-files&quot;, &quot;2&quot;]]),
+):
+    run(commands)
+    measurements = [run(commands) for _ in range(9)]
+    sizes, times = zip(*measurements)
+    print(f&quot;{label}: {len(commands)} commands, {median(sizes)} B, {median(times):.1f} ms&quot;)</code></pre>
+</details>
+
+这组数字量到了工具使用、命令输出和本机耗时。要衡量整道任务的成本，可以拿同一批任务和同一套验收条件，先固定模型比较两种流程，再固定流程比较不同模型，记录完成率、返工、人工介入和总成本。[前文对任务成本的讨论](/2026/09/14/coding-agent-cost/)
 
 现在接到新任务，我最愿意先花时间的地方，是把正确结果说清楚。像草稿重试这种改动，三句规格和一次红绿循环就能把讨论落在具体行为上。如果还有并发、恢复或上线风险，省下的流程时间就花在把这些场景跑一遍。
