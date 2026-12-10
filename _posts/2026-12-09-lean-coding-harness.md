@@ -128,17 +128,19 @@ git diff --check HEAD
 
 ## 哪些 Skill 值得留在手边
 
-需求已经讲清楚的小修，我从短规格和一个失败用例开始。碰到下面这些情况，再加相应的步骤。`using-superpowers` 可以帮忙选入口。表里是我用的 Skill 名称，换一个环境也可以直接把下面的模板交给编码助手，照着检查它交出来的证据。
+需求已经讲清楚的小修，我从短规格和一个失败用例开始。碰到下面这些情况，再加相应的步骤。有公开上游的 Skill，表里给出源文件链接。步骤按本文的项目实践整理。换一个环境也可以直接把下面的模板交给编码助手，照着检查它交出来的证据。
 
-| 遇到什么 | 用哪类 Skill | 做完留下什么 |
-| --- | --- | --- |
-| 需求还有几种解释，选错会影响调用方 | `brainstorming` | 写清要改的行为、要保留的约定和需要确认的取舍。 |
-| 改动横跨模块，步骤之间有先后依赖 | `writing-plans`、`executing-plans` | 列出有顺序的小步和每步的验证。涉及并行改动时，可用 `using-git-worktrees` 隔离工作区。 |
-| 故障原因不明，靠猜会越改越多 | `diagnosing-bugs` | 留下稳定复现的输入，记录哪个观察支持或推翻了哪个假设。根因明确后再补回归用例。 |
-| 现有行为要改，验收条件已明确 | `tdd` | 一条因预期差异而失败的测试，最小修复，同一测试转绿的结果。 |
-| 补丁需要另一个视角 | `requesting-code-review`、`receiving-code-review` | 给评审者短规格、起止版本、diff 和测试结果。收到意见后，用源码和用例核实，确认问题再修和复跑。 |
-| 改动涉及重试、并发或最终持久状态 | 本地业务验收技能 | 先列影响结果的输入类别和边界，用隔离数据跑会改变行为的交叉组合。用同一业务标识核对返回与落库，记录需要现场验证的条件。 |
-| 准备交付或合并 | `verification-before-completion` | 跑实际要交付的版本，把命令、结果和待验项一起交接。 |
+| 遇到什么 | 用哪类 Skill | 做完留下什么 | 来源 |
+| --- | --- | --- | --- |
+| 刚接到任务，还没确定需要哪些步骤 | `using-superpowers` | 先选和任务有关的 Skill，再开始处理。 | [Superpowers](https://github.com/obra/superpowers/blob/main/skills/using-superpowers/SKILL.md) |
+| 需求还有几种解释，选错会影响调用方 | `brainstorming` | 写清要改的行为、要保留的约定和需要确认的取舍。 | [Superpowers](https://github.com/obra/superpowers/blob/main/skills/brainstorming/SKILL.md) |
+| 改动横跨模块，步骤之间有先后依赖 | `writing-plans`、`executing-plans` | 列出有顺序的小步和每步的验证。 | Superpowers 的[编写计划](https://github.com/obra/superpowers/blob/main/skills/writing-plans/SKILL.md)和[执行计划](https://github.com/obra/superpowers/blob/main/skills/executing-plans/SKILL.md) |
+| 需要把当前变更与其他任务隔离 | `using-git-worktrees` | 用独立的工作树承接改动和验证。 | [Superpowers](https://github.com/obra/superpowers/blob/main/skills/using-git-worktrees/SKILL.md) |
+| 故障原因不明，靠猜会越改越多 | `diagnosing-bugs` | 留下稳定复现的输入，记录哪个观察支持或推翻了哪个假设。根因明确后再补回归用例。 | 项目改编自 [Matt Pocock 的诊断 Skill](https://github.com/mattpocock/skills/blob/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/diagnosing-bugs/SKILL.md) |
+| 现有行为要改，验收条件已明确 | `tdd` | 一条因预期差异而失败的测试，最小修复，同一测试转绿的结果。 | 项目改编自 [Matt Pocock 的 TDD Skill](https://github.com/mattpocock/skills/blob/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/tdd/SKILL.md) |
+| 补丁需要另一个视角 | `requesting-code-review`、`receiving-code-review` | 给评审者短规格、起止版本、diff 和测试结果。收到意见后，用源码和用例核实，确认问题再修和复跑。 | Superpowers 的[发起评审](https://github.com/obra/superpowers/blob/main/skills/requesting-code-review/SKILL.md)和[处理评审意见](https://github.com/obra/superpowers/blob/main/skills/receiving-code-review/SKILL.md) |
+| 改动涉及重试、并发或最终持久状态 | 本地业务验收技能 | 先列影响结果的输入类别和边界，用隔离数据跑会改变行为的交叉组合。用同一业务标识核对返回与落库，记录需要现场验证的条件。 | 项目自编，下文有可复用的验收做法 |
+| 准备交付或合并 | `verification-before-completion` | 跑实际要交付的版本，把命令、结果和待验项一起交接。 | [Superpowers](https://github.com/obra/superpowers/blob/main/skills/verification-before-completion/SKILL.md) |
 
 ### 开工时贴给实现会话
 
